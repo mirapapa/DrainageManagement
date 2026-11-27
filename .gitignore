@@ -12,3 +12,4 @@ private_settings.ini
 .DS_Store
 *.bin
 *.elf
+/tmp/
