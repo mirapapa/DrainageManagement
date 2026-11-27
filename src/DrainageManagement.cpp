@@ -1,6 +1,7 @@
 #include "common.h"
 
 TaskHandle_t thp[3];
+QueueHandle_t sampleQueue;
 
 void setup()
 {
@@ -28,13 +29,16 @@ void setup()
   // wifiのセットアップ
   wifisetup();
 
+  // 測定 → 送信のキュー(センサのタスクは入れるだけ)
+  sampleQueue = xQueueCreate(8, sizeof(DrainSample));
+
   // 超音波センサのセットアップ
   ultrasonicSensor_setup();
 
   // タスク起動
   xTaskCreatePinnedToCore(ultrasonicSensor_Task, "ULTRASONICSENSOR_TASK", 8192, NULL, 3, &thp[0], APP_CPU_NUM);
   xTaskCreatePinnedToCore(logServer_task, "LOGSERVER_TASK", 8192, NULL, 1, &thp[2], APP_CPU_NUM);
-  xTaskCreatePinnedToCore(mqttTask, "MQTT_Task", 4096, NULL, 2, &thp[3], APP_CPU_NUM);
+  xTaskCreatePinnedToCore(sender_Task, "SENDER_TASK", 12288, NULL, 2, &thp[1], APP_CPU_NUM);
   // otaのセットアップ
   ota_setup();
 

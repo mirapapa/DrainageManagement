@@ -8,5 +8,6 @@ build_flags =
     -D WIFI_GATEWAY = {192, 168, 1, 1}
     -D WIFI_SUBNET = {255, 255, 255, 0}
     -D WIFI_DNS = {8, 8, 8, 8}
-    ; スプレッドシート設定
-    -D GAS_URL=\"https://script.google.com/macros/s/******************/exec\"
+    ; 排液サーバ(profarm-server)設定。URLは末尾の / なし。https:// なら証明書バンドルで検証する
+    -D DEVICE_URL=\"https://your-server.example.com\"
+    -D DEVICE_TOKEN=\"your-device-token\"

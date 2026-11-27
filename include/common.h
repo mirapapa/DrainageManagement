@@ -10,10 +10,42 @@
 #include "esp_ota_ops.h"
 #include <LiquidCrystal_I2C.h>
 #include <ESPmDNS.h>
-#include <PubSubClient.h>
 
 #define SYSTEM_NAME "排液管理システム"
-#define SYSTEM_VERSION "1.2.0"
+#define SYSTEM_VERSION "2.0.0"
+
+#if !defined(DEVICE_URL) || !defined(DEVICE_TOKEN)
+#error "Define DEVICE_URL and DEVICE_TOKEN in private_settings.ini (see private_settings.ini.example)"
+#endif
+
+// 1分ぶんの測定結果(センサのタスク → 送信のタスク)
+// samples == 0 は「有効なサンプルなし」(サーバへは距離を null で送る)
+typedef struct
+{
+    time_t at;       // 窓の終わりの時刻(UTC epoch)
+    float median;    // mm
+    float minv;      // mm
+    float maxv;      // mm
+    uint8_t samples; // 有効サンプル数
+} DrainSample;
+
+// 送信状態(LCD 表示用)
+typedef enum
+{
+    SEND_WAIT = 0,    // まだ成功も失敗もない
+    SEND_OK,          // 最後の送信が成功
+    SEND_NET_ERR,     // 切断・タイムアウト・5xx(再送待ち)
+    SEND_RATE_LIMIT,  // 429
+    SEND_BAD_REQUEST, // 400 など(バッファを捨てた)
+    SEND_AUTH_ERR     // 401(送信を止めた)
+} SendStatus;
+
+typedef struct
+{
+    SendStatus status;
+    time_t lastOk;      // 最後に成功した時刻(0 = なし)
+    uint16_t buffered;  // 未送信の件数
+} SendInfo;
 
 // 再起動記録の構造体
 typedef struct
@@ -50,6 +82,7 @@ int wifisetup();
 void wificheck();
 void mdnssetup();
 void timeavailable(struct timeval *t);
+bool isTimeValid();
 bool isWiFiReallyConnected();
 
 // OTA関連
@@ -80,12 +113,13 @@ void giveSemaphore(SemaphoreHandle_t xSemaphore);
 
 // 超音波センサ関連
 void ultrasonicSensor_setup();
-int measureDistance();
+float measureDistance();
 void ultrasonicSensor_Task(void *pvParameters);
 
-// MQTT関連
-void mqttTask(void *pvParameters);
-extern PubSubClient mqttClient;
+// 送信関連(送信専用タスクが唯一の送信者)
+void sender_Task(void *pvParameters);
+SendInfo getSendInfo();
+extern QueueHandle_t sampleQueue;
 
 // --- 全ての外部変数の宣言 ---
 extern bool firstTimeNtpFlg;

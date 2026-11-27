@@ -2,6 +2,12 @@
 
 bool firstTimeNtpFlg = false;
 
+// NTP が合っているか(2025年より前なら未同期とみなす)
+bool isTimeValid()
+{
+  return time(NULL) >= 1735689600; // 2025-01-01 00:00:00 UTC
+}
+
 void ntp_setup()
 {
   sntp_set_time_sync_notification_cb(timeavailable);
