@@ -43,6 +43,14 @@ void setup()
 
 void loop()
 {
+  // NTP同期後に1回だけ、OTAのロールバックを取り消す(1.2.0は呼んでいなかった)
+  static bool firmwareVerified = false;
+  if (!firmwareVerified && firstTimeNtpFlg && WiFi.status() == WL_CONNECTED)
+  {
+    verifyFirmware();
+    firmwareVerified = true;
+  }
+
   // wifi接続判定
   wificheck();
 

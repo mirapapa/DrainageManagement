@@ -13,7 +13,7 @@
 #include <PubSubClient.h>
 
 #define SYSTEM_NAME "排液管理システム"
-#define SYSTEM_VERSION "1.2.0"
+#define SYSTEM_VERSION "1.2.1"
 
 // 再起動記録の構造体
 typedef struct
