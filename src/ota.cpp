@@ -93,6 +93,15 @@ void webOtaHandleUpdatePost()
     ESP.restart();
 }
 
+// Arduino-ESP32 のコアは、setup() の前に、自動で OTA の新版を「検証済み」にしてしまう
+// (ロールバックが効かなくなる)。true を返すと、verifyFirmware() を呼ぶまで
+// PENDING_VERIFY のままになり、それまでに再起動すると旧版に戻る。
+// コアの weak 関数(C のリンケージ)を上書きする。
+extern "C" bool verifyRollbackLater()
+{
+    return true;
+}
+
 void verifyFirmware()
 {
     logprintln("[SYSTEM] - Checking firmware...");
